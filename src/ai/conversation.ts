@@ -1,5 +1,40 @@
 import type { Turn } from "./prompt";
 
+const words = new Map(
+  Object.entries({
+    แมว: "cat",
+    สุนัข: "dog",
+    หมา: "dog",
+    นก: "bird",
+    น้ำ: "water",
+    ดิน: "soil",
+    อากาศ: "air",
+    ฝน: "rain",
+    แสงแดด: "sunlight",
+    เมล็ดพันธุ์: "seed",
+    ปุ๋ย: "fertilizer",
+    ผัก: "vegetable",
+    ผลไม้: "fruit",
+    ข้าว: "rice",
+    เกษตรกร: "farmer",
+    ต้นกล้า: "seedling",
+    มะเขือเทศ: "tomato",
+    ผักกาดหอม: "lettuce",
+    แตงกวา: "cucumber",
+    แครอต: "carrot",
+    ข้าวโพด: "corn",
+    กระเทียม: "garlic",
+    หอมหัวใหญ่: "onion",
+    มันฝรั่ง: "potato",
+    กะหล่ำปลี: "cabbage",
+    บรอกโคลี: "broccoli",
+    พริก: "chili pepper",
+    ผักชี: "coriander",
+    สวัสดี: "hello",
+    ขอบคุณ: "thank you",
+  }),
+);
+
 const greeting =
   /^(?:(?:สวัสดี|หวัดดี)ตอน(?:เช้า|บ่าย|เย็น|ค่ำ)|สวัสดี+|สวัดดี+|สวสดี+|หวัดดียามเช้า|หวัดดี+|ดีจ้า+|ดีครับ|ดีค่ะ|อรุณสวัสดิ์|ฮัลโหล+|ฮาย+|(?:hello+|hey+|hi+|good morning)(?![a-z]))(?:ครับผม(?=$|[\s!?.])|ครับ|คับ|ค่ะ|คะ|จ้า+|จ้ะ|ฮะ|ค่า+)?[\s,!?！？.ๆ🙏👋😊~]*/iu;
 const courtesy = /(?:นะครับ|นะคะ|ครับผม|ครับ|คับ|ค่ะ|คะ|ฮะ|จ้า+|ค่า+|นะ|จ้ะ)+$/u;
@@ -26,6 +61,57 @@ export function conversation(
     answer: intro + answer,
     agricultural: false,
   });
+  const english = original
+    .replace(/[\s?？]/g, "")
+    .replace(courtesy, "")
+    .match(
+      /^(?:คำว่า)?(.+?)(?:ภาษาอังกฤษ|เป็นภาษาอังกฤษ)(?:คืออะไร|เรียกว่าอะไร|เขียนยังไง|ว่าอะไร)?$/,
+    );
+  if (english && words.has(english[1]))
+    return {
+      query: original,
+      answer: english[1] + " ภาษาอังกฤษคือ **" + words.get(english[1]) + "** ครับ",
+      agricultural: false,
+    };
+  if (
+    /^(?:เมืองหลวง(?:ของ)?(?:ประเทศ)?ไทย(?:คือ|ชื่อ|คือเมือง|คือจังหวัด)?(?:อะไร|ที่ไหน)|(?:ประเทศไทย|ไทย)มีเมืองหลวงชื่ออะไร)$/.test(
+      short,
+    )
+  )
+    return reply("เมืองหลวงของประเทศไทยคือ **กรุงเทพมหานคร** หรือ Bangkok ครับ");
+  if (/^(?:ประเทศไทย|ไทย|เมืองไทย)มีกี่จังหวัด$/.test(short))
+    return reply(
+      "ประเทศไทยมี **76 จังหวัด** และกรุงเทพมหานครซึ่งเป็นเขตปกครองพิเศษ รวมเป็น 77 พื้นที่ระดับจังหวัดครับ",
+    );
+  if (/^(?:ประเทศไทย|ไทย|เมืองไทย)มีกี่ภาค$/.test(short))
+    return reply(
+      "ถ้าแบ่งตามภูมิศาสตร์ ประเทศไทยมี **6 ภาค** ได้แก่ ภาคเหนือ ภาคตะวันออกเฉียงเหนือ ภาคกลาง ภาคตะวันออก ภาคตะวันตก และภาคใต้ครับ",
+    );
+  if (/^ทำไม(?:ท้อง)?ฟ้า(?:ถึง|จึง)?(?:เป็น|มี)?สีฟ้า$/.test(short))
+    return reply(
+      "แสงแดดมีหลายสีรวมกันครับ เมื่อผ่านอากาศ โมเลกุลของอากาศจะกระเจิงแสงสีฟ้าได้มากกว่าแสงสีแดง เราจึงเห็นแสงสีฟ้าจากหลายทิศทางบนท้องฟ้าครับ",
+    );
+  const math = short.match(
+    /^(?:ช่วยคำนวณ|คำนวณ)?(-?\d{1,7}(?:\.\d{1,3})?)([+*/×÷-]|บวก|ลบ|คูณ|หาร)(-?\d{1,7}(?:\.\d{1,3})?)(?:=|ได้เท่าไร|เท่ากับเท่าไร|เท่ากับเท่าไหร่|เท่าไหร่|เท่าไร)?$/,
+  );
+  if (math) {
+    const a = Number(math[1]),
+      b = Number(math[3]);
+    const op = math[2];
+    if (["/", "÷", "หาร"].includes(op) && b === 0)
+      return reply("หารด้วยศูนย์ไม่ได้ครับ");
+    const value = ["+", "บวก"].includes(op)
+      ? a + b
+      : ["-", "ลบ"].includes(op)
+        ? a - b
+        : ["*", "×", "คูณ"].includes(op)
+          ? a * b
+          : a / b;
+    const formatted = value.toLocaleString("th-TH", {
+      maximumSignificantDigits: 15,
+    });
+    return reply("ผลลัพธ์คือ **" + formatted + "** ครับ");
+  }
   if (match && !short) {
     return reply(
       history.length

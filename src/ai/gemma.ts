@@ -70,6 +70,12 @@ export async function answerQuestion(
       if (delta && !signal.aborted) output((answer += delta));
     },
   });
+  if (!context) {
+    const plain = (s: string) => s.replace(/[\s*?.!]/g, "").replace(/(?:ครับ|ค่ะ|คะ)+$/, "");
+    const body = plain(answer);
+    if (!body || body === plain(question) || /^(?:สวัสดี|ไม่ทราบ|ผมไม่ทราบ)$/.test(body))
+      return "ผมยังไม่แน่ใจคำตอบข้อนี้ครับ";
+  }
   if (!answer.trim()) throw Error("Empty reply");
   return politeReply(answer);
 }

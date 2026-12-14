@@ -58,7 +58,7 @@ test("general chat has its own prompt and history", () => {
   expect(head).not.toContain("หลักฐาน");
   expect(tail).toContain("เล่าต่อหน่อย");
   for (const q of [
-    "สวัสดี ทำไมท้องฟ้าถึงเป็นสีฟ้า",
+    "สวัสดี ทำไมดอกไม้ถึงมีหลายสี",
     "เดินเล่นที่ไหนดี",
     "history of music",
     "ช่วยเขียนกลอนหน่อย",
@@ -66,4 +66,20 @@ test("general chat has its own prompt and history", () => {
     expect(chat(q).agricultural).toBe(false);
     expect(chat(q).answer).toBeUndefined();
   }
+});
+
+test("new questions do not inherit greetings or unrelated messages", () => {
+  const hello = { question: "สวัสดี", answer: "สวัสดีครับ", social: true };
+  expect(promptParts("แล้วคุณล่ะ", [hello], false).head).not.toContain("สวัสดี");
+  expect(
+    promptParts("ทำไมท้องฟ้าถึงเป็นสีฟ้า", [{ ...hello, social: false }], false).head,
+  ).not.toContain("สวัสดี");
+  expect(chat("สวัสดีครับ 12 คูณ 4 เท่ากับเท่าไหร่").answer).toContain("48");
+  expect(chat("12/0").answer).toContain("หารด้วยศูนย์ไม่ได้");
+});
+
+test("common facts and translations remain available offline", () => {
+  expect(chat("เมืองหลวงของประเทศไทยชื่ออะไร").answer).toContain("กรุงเทพมหานคร");
+  expect(chat("แมวภาษาอังกฤษคืออะไร").answer).toContain("cat");
+  expect(chat("ทำไมท้องฟ้าถึงเป็นสีฟ้า").answer).toContain("กระเจิง");
 });

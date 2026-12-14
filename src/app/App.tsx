@@ -1,3 +1,4 @@
+import { SheetHandle } from "./SheetHandle";
 import { conversation } from "../ai/conversation";
 import { RichText } from "./RichText";
 import { politeReply, type Turn } from "../ai/prompt";
@@ -49,6 +50,9 @@ export function App({ store }: { store: Store }) {
     store.areas.find((a) => a.code === "500501")!,
   );
   const [month, setMonth] = useState(new Date().getMonth() + 1);
+  const [folded, foldArea] = useState(false);
+  const [minimized, minimize] = useState(false);
+  const savedScroll = useRef<number | null>(null);
   const [modal, open] = useState("");
   const [saved, save] = useState<Saved[]>(() =>
     JSON.parse(localStorage.getItem("green-points") || "[]"),
@@ -57,7 +61,7 @@ export function App({ store }: { store: Store }) {
   const [focused, focus] = useState(false);
   const [notice, warn] = useState("");
   const [question, ask] = useState("");
-  const lastAgricultural = useRef(false);
+  const lastTopic = useRef({ agricultural: false, social: false });
   const [answer, respond] = useState("");
   const [status, progress] = useState("");
 
@@ -147,6 +151,11 @@ export function App({ store }: { store: Store }) {
   }, [notice]);
   useEffect(() => {
     if (modal !== "ถาม AI เกี่ยวกับพื้นที่นี้") return;
+    if (chatLog.current && savedScroll.current !== null) {
+      chatLog.current.scrollTop = savedScroll.current;
+      savedScroll.current = null;
+      return;
+    }
     if (shortcuts.current) shortcuts.current.scrollLeft = 0;
     const log = chatLog.current,
       latest = latestAnswer.current;
@@ -171,6 +180,8 @@ export function App({ store }: { store: Store }) {
     progress("");
   }
   function reset() {
+    minimize(false);
+    savedScroll.current = null;
     if (status) cancel();
     respond("");
     setHistory([]);
@@ -211,8 +222,30 @@ export function App({ store }: { store: Store }) {
         : [...saved, { ...point, label: place(area) }],
     );
   }
-  function chat(text = "") {
-    ask(text);
+  async function dismissSheet(keepChat = false) {
+    const el = dialog.current;
+    if (!el || el.hasAttribute("data-closing")) return;
+    if (el.classList.contains("chat-dialog") && window.matchMedia("(max-width: 850px) and (prefers-reduced-motion: no-preference)").matches) {
+      const from = getComputedStyle(el).transform;
+      el.dataset.closing = "";
+      const slide = el.animate(
+        [{ transform: from }, { transform: "translateY(100%)" }],
+        { duration: 260, easing: "cubic-bezier(.32,.72,0,1)", fill: "forwards" },
+      );
+      await slide.finished.catch(() => {});
+      slide.cancel();
+      el.removeAttribute("data-closing");
+    }
+    if (keepChat) {
+      savedScroll.current = chatLog.current?.scrollTop ?? null;
+      minimize(true);
+    }
+    open("");
+  }
+  function chat(text?: string) {
+    if (text !== undefined || !minimized) ask(text ?? "");
+    if (text !== undefined) savedScroll.current = null;
+    minimize(false);
     open("ถาม AI เกี่ยวกับพื้นที่นี้");
   }
   async function submit(suggestion?: string) {
@@ -220,7 +253,7 @@ export function App({ store }: { store: Store }) {
     if (!message || request.current) return;
     const turns =
       answer && last
-        ? [...history, { question: last, answer, agricultural: lastAgricultural.current }]
+        ? [...history, { question: last, answer, ...lastTopic.current }]
         : history;
     setHistory(turns);
     setLast(message);
@@ -230,7 +263,7 @@ export function App({ store }: { store: Store }) {
       composer.current?.focus({ preventScroll: true });
     }
     const chat = conversation(message, turns, result.cropNames);
-    lastAgricultural.current = chat.agricultural;
+    lastTopic.current = { agricultural: chat.agricultural, social: !!chat.answer };
     if (chat.answer) {
       respond(chat.answer);
       return;
@@ -359,7 +392,7 @@ export function App({ store }: { store: Store }) {
           </button>
         </div>
       </header>
-      <main>
+      <main className={folded ? "area-folded" : ""}>
         <section className="map">
           <FieldMap point={point} areas={store.areas} choose={select} />
           <div className="search float">
@@ -403,6 +436,13 @@ export function App({ store }: { store: Store }) {
           )}
         </section>
         <aside>
+          <SheetHandle
+            expanded={!folded}
+            label={folded ? "แสดงข้อมูลพื้นที่" : "ย่อข้อมูลพื้นที่"}
+            toggle={() => foldArea(!folded)}
+          >
+            {folded ? area.subdistrict + " · " + area.province : "พื้นที่ที่เลือก"}
+          </SheetHandle>
           <div className="body">
             <div className="row">
               <b>
@@ -489,7 +529,7 @@ export function App({ store }: { store: Store }) {
           <footer>
             <button className="primary" onClick={() => chat()}>
               <Sparkles />
-              ถาม AI เกี่ยวกับพื้นที่นี้
+              {minimized ? (status ? "กำลังตอบ · เปิดแชต" : "กลับไปที่แชต") : "ถาม AI เกี่ยวกับพื้นที่นี้"}
               <ArrowUpRight />
             </button>
           </footer>
@@ -502,16 +542,21 @@ export function App({ store }: { store: Store }) {
         }
         aria-label={modal}
         ref={dialog}
-        onClose={cancel}
-        onCancel={() => open("")}
+        onClose={() => { if (!minimized) cancel(); }}
+        onCancel={(e) => { e.preventDefault(); void dismissSheet(); }}
         onClick={(e) => {
-          if (e.target === dialog.current) open("");
+          if (e.target === dialog.current) void dismissSheet();
         }}
       >
         <article>
           <div className="row">
+            {modal === "ถาม AI เกี่ยวกับพื้นที่นี้" && (
+              <SheetHandle expanded label="ย่อแชต" toggle={() => void dismissSheet(true)}>
+                <Sparkles /> แชตกับ AI
+              </SheetHandle>
+            )}
             <h2>{modal}</h2>
-            <button aria-label="ปิด" onClick={() => open("")}>
+            <button aria-label="ปิด" onClick={() => void dismissSheet()}>
               <X />
             </button>
           </div>
