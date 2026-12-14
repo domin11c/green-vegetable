@@ -42,18 +42,21 @@ export async function prepare(update: (value: string) => void, gpu = false) {
 
 export async function answerQuestion(
   engine: Wllama,
-  context: string,
+  context: string | null,
   question: string,
   history: Turn[],
   signal: AbortSignal,
   output: (s: string) => void,
 ) {
-  const { head, tail } = promptParts(question, history);
+  const { head, tail } = promptParts(question, history, context !== null);
   const budget =
     config.n_ctx - 360 - (await engine.tokenize(head + tail)).length;
   if (budget < 128) throw Error("Question too long");
-  const tokens = await engine.tokenize(clean(context), { parseSpecial: false });
-  const evidence = await engine.detokenize(tokens.slice(0, budget));
+  let evidence = "";
+  if (context !== null) {
+    const tokens = await engine.tokenize(clean(context), { parseSpecial: false });
+    evidence = await engine.detokenize(tokens.slice(0, budget));
+  }
   signal.throwIfAborted();
   let answer = "";
   await engine.createChatCompletion({
@@ -67,5 +70,6 @@ export async function answerQuestion(
       if (delta && !signal.aborted) output((answer += delta));
     },
   });
+  if (!answer.trim()) throw Error("Empty reply");
   return politeReply(answer);
 }

@@ -1,3 +1,4 @@
+import { conversation } from "../ai/conversation";
 import { RichText } from "./RichText";
 import { politeReply, type Turn } from "../ai/prompt";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -56,6 +57,7 @@ export function App({ store }: { store: Store }) {
   const [focused, focus] = useState(false);
   const [notice, warn] = useState("");
   const [question, ask] = useState("");
+  const lastAgricultural = useRef(false);
   const [answer, respond] = useState("");
   const [status, progress] = useState("");
 
@@ -217,29 +219,44 @@ export function App({ store }: { store: Store }) {
     const message = (suggestion ?? question).trim();
     if (!message || request.current) return;
     const turns =
-      answer && last ? [...history, { question: last, answer }] : history;
+      answer && last
+        ? [...history, { question: last, answer, agricultural: lastAgricultural.current }]
+        : history;
     setHistory(turns);
-    const resolved = resolveQuestion(
-      message,
-      turns.map((t) => t.question),
-      result,
-      month,
-    );
-    const current =
-      resolved.month === month ? result : store.analyze(point, resolved.month);
     setLast(message);
     respond("");
     if (!suggestion) {
       ask("");
       composer.current?.focus({ preventScroll: true });
     }
-    const reading = localAdvice(resolved.query, current, resolved.month);
-    if (reading) {
-      respond(politeReply(reading));
+    const chat = conversation(message, turns, result.cropNames);
+    lastAgricultural.current = chat.agricultural;
+    if (chat.answer) {
+      respond(chat.answer);
       return;
     }
+    let context: string | null = null;
+    if (chat.agricultural) {
+      const resolved = resolveQuestion(
+        chat.query,
+        turns.map((t) => t.question),
+        result,
+        month,
+      );
+      const current =
+        resolved.month === month ? result : store.analyze(point, resolved.month);
+      const reading = localAdvice(resolved.query, current, resolved.month);
+      if (reading) {
+        respond(politeReply(reading));
+        return;
+      }
+      context = current.context(resolved.query);
+    }
+    const unavailable = chat.agricultural
+      ? "ผมยังตอบเรื่องนี้จากข้อมูลที่มีไม่ได้ครับ ลองระบุชื่อผักกับเดือนที่สนใจ เช่น ปลูกมะเขือเทศเดือนนี้เหมาะไหมครับ"
+      : "ตอนนี้ผมยังตอบคำถามทั่วไปข้อนี้ไม่ได้ครับ ลองอีกครั้งเมื่อระบบพร้อมนะครับ";
     if (!enabled) {
-      respond("ผมยังตอบคำถามนี้จากข้อมูลที่มีไม่ได้ ลองระบุชื่อผักและเดือนที่อยากปลูกนะครับ");
+      respond(unavailable);
       return;
     }
     const controller = new AbortController();
@@ -256,8 +273,8 @@ export function App({ store }: { store: Store }) {
       const { answerQuestion } = await import("../ai/gemma");
       const text = await answerQuestion(
         runtime,
-        current.context(resolved.query),
-        message,
+        context,
+        chat.query,
         turns,
         controller.signal,
         respond,
@@ -265,9 +282,7 @@ export function App({ store }: { store: Store }) {
       if (!controller.signal.aborted) respond(text);
     } catch {
       if (!controller.signal.aborted)
-        respond(
-          "ตอนนี้ผมยังวิเคราะห์คำถามนี้ไม่ได้ ลองถามชื่อพืชกับเดือนที่อยากปลูก เช่น ปลูกมะเขือเทศเดือนนี้เหมาะไหมครับ",
-        );
+        respond(unavailable);
     } finally {
       if (request.current === controller) {
         request.current = null;
@@ -664,7 +679,7 @@ export function App({ store }: { store: Store }) {
               >
                 {history.length === 0 && !last && (
                   <p className="greeting">
-                    สวัสดีครับ อยากสอบถามเรื่องการปลูกผักอะไรครับ
+                    สวัสดีครับ วันนี้อยากคุยเรื่องอะไร หรืออยากให้ผมช่วยดูแปลงผักให้ครับ
                   </p>
                 )}
                 {history.map((turn, i) => (

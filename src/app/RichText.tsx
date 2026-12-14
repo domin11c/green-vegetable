@@ -58,15 +58,8 @@ export function TopicIcon({ label }: { label: string }) {
 export function RichText({ text }: { text: string }) {
   const content = text.replace(/^#{1,6}\s+(.+)$/gm, "### $1");
   const lines = content.split("\n");
-  const structured = /^### /m.test(content);
   return (
     <div className="reply">
-      {!structured && (
-        <h3>
-          <TopicIcon label={text} />
-          <span>คำตอบสำหรับพื้นที่นี้</span>
-        </h3>
-      )}
       <Markdown
         skipHtml
         allowedElements={[

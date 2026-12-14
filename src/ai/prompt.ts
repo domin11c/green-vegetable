@@ -1,4 +1,4 @@
-export type Turn = { question: string; answer: string };
+export type Turn = { question: string; answer: string; agricultural?: boolean };
 export const clean = (text: string) => text.replaceAll("<", "‹");
 export const systemPrompt = `คุณเป็นผู้ช่วยปลูกผักของ Green Vegetable พูดภาษาไทยสุภาพ อบอุ่นเหมือนลูกค่อย ๆ อธิบายให้คุณพ่อคุณแม่ฟัง ให้เกียรติผู้ถาม ไม่เรียกว่าพ่อหรือแม่หากไม่ทราบว่าเป็นใคร
 บอกผลทันที ห้ามตอบเพียงว่ามีข้อมูล เมื่อถามความเหมาะสมให้สรุปว่าเหมาะ ไม่ตรงเกณฑ์ หรือข้อมูลไม่พอ ระบุช่วงปลูก ค่า pH ที่จุดเลือกและช่วงของพืชตามหลักฐานจริง
@@ -22,8 +22,16 @@ export function politeReply(raw: string) {
   return body + "ครับ";
 }
 
-export function promptParts(question: string, history: Turn[]) {
+const generalPrompt = `คุณเป็นผู้ช่วย AI ของ Green Vegetable พูดภาษาไทยสุภาพ เป็นกันเอง ใช้คำง่ายเหมือนคุยกับคนในครอบครัว
+ตอบคำถามล่าสุดตรง ๆ ถ้าเป็นการพูดคุยให้ตอบสั้น ๆ อย่างเป็นธรรมชาติ รับฟังความรู้สึก ไม่ต้องแนะนำตัวซ้ำ
+ถ้าถามความรู้ทั่วไป ให้ตอบสาระสำคัญก่อน ยกตัวอย่างเมื่อช่วยให้เข้าใจ อย่าโยงเข้าเรื่องเกษตรเอง
+หากไม่แน่ใจให้บอกตรง ๆ หากคำถามกำกวมให้ถามกลับหนึ่งข้อ ไม่อ้างว่าเข้าถึงข่าวหรือข้อมูลสด
+ลงท้ายด้วยคำว่า ครับ`;
+
+export function promptParts(question: string, history: Turn[], agricultural = true) {
   const past = history
+    .slice(-3)
+    .filter((turn) => turn.agricultural === undefined || turn.agricultural === agricultural)
     .slice(-2)
     .map(
       (t) =>
@@ -33,6 +41,12 @@ export function promptParts(question: string, history: Turn[]) {
         clean(t.answer.slice(0, 160)),
     )
     .join("\n");
+  if (!agricultural) {
+    return {
+      head: generalPrompt + (past ? "\nบทสนทนาก่อนหน้า\n" + past : ""),
+      tail: "\nผู้ใช้: " + clean(question) + "\nผู้ช่วย:",
+    };
+  }
   return {
     head:
       systemPrompt +
