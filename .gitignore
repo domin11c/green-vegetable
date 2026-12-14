@@ -12,3 +12,5 @@ build/
 release/
 
 pages-site/
+
+/public/chunks/
