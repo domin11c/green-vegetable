@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Green Vegetable</title>
+  <path fill="#064e26" d="M57 40Q58 27 53 17C51 13 58 9 60 15Q65 25 62 40Z"/>
+  <path fill="#389d15" d="M60 28C64 7 81 2 94 3Q99 4 103 2C95 29 72 23 60 28Z"/>
+  <clipPath id="fruit"><path d="M60 36C53 36 48 24 31 28C6 33 -7 65 17 98Q33 121 49 117Q59 113 68 117C95 124 126 80 111 50C104 31 83 22 68 32Q62 36 60 36Z"/></clipPath>
+  <g clip-path="url(#fruit)">
+    <path fill="#fff" d="M0 25H120V120H0Z"/>
+    <path fill="#ff640e" d="M0 20H120V49L86 60 58 80 36 62 0 49Z"/>
+    <path fill="#057840" d="M0 56L33 69 54 86V120H0Z"/>
+    <path fill="#65b821" d="M62 87L89 67 120 56V120H62Z"/>
+  </g>
+  <path fill="#064e26" d="M60 74C57 69 48 59 48 54a12 12 0 1 1 24 0C72 59 63 69 60 74Z"/>
+  <circle cx="60" cy="54" r="5.5" fill="white"/>
+</svg>

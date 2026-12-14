@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="64" viewBox="0 0 52 64">
+  <title>จุดปลูกผัก</title>
+  <path fill="#075939" stroke="white" stroke-width="3" stroke-linejoin="round" d="M26 62C22 54 2 43 2 26a24 24 0 0 1 48 0C50 43 30 54 26 62Z"/>
+  <path fill="#adf461" d="M25 29C15 30 11 24 10 17Q26 17 25 29M27 25Q26 12 42 11Q41 26 27 25"/>
+  <path fill="none" stroke="#adf461" stroke-width="3" stroke-linecap="round" d="M26 37Q24 26 32 21M26 32L21 25"/>
+  <path fill="white" d="M12 40Q25 28 40 40Z"/>
+</svg>

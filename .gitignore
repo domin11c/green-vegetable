@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env*.local
+
+.tools/
+.env
+.env.*
+!.env.example
+
+dist-web/
+build/
+release/
+
+pages-site/
